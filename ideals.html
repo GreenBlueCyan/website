@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<title>Gauß Mod</title>
+		<link href="style.css" rel="stylesheet">
+		<script type="text/javascript">
+		primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
+		function init(){
+			dSelect = document.getElementById("dSelect");
+			dSelect.addEventListener("change", updated);
+			idealSelect = document.getElementById("idealSelect");
+			idealSelect.addEventListener("change",updateClass);
+			a=1;
+			b=0;
+			d = dSelect.value;
+			iba=1;
+			ibb=0;
+			ibc=0;
+			ibd=1;
+			classGroupReps();
+			setUpBasis();
+			modout = document.getElementById("modout");
+			canvas = document.getElementById("canvas");
+			con = canvas.getContext("2d");
+			con.transform(32,0,0,-32,320,320);
+			con.lineWidth = .03;
+			update();
+			document.addEventListener('keydown', change);
+		}
+		function update(){
+			con.clearRect(-10,-10,20,20);
+			drawAxes();
+			drawDots();
+			drawGrid();
+			var classrepnorm = iba*ibd-ibb*ibc;
+			con.fillStyle = "cyan";
+			con.beginPath();
+			con.arc((a+b*basisx)/classrepnorm,b*basisy/classrepnorm,.1,0,2*Math.PI);
+			con.fill();
+			con.fillStyle = "black";
+			if (mod4(d)==1){
+				modout.innerHTML = algIntToString(a/classrepnorm,b/classrepnorm);
+				normout.innerHTML = (a*a+a*b-(d-1)*b*b/4)/classrepnorm;//(a+b/2+bsqrtd/2)(a+b/2-bsqrtd/2)=(a+b/2)^2-b^2d/4=a^2+ab+b^2/4-b^2d/4
+			} else {
+				modout.innerHTML = algIntToString(a/classrepnorm,b/classrepnorm);
+				normout.innerHTML = (a*a-d*b*b)/classrepnorm;
+			}
+		}
+		function drawAxes(){
+			con.beginPath();
+			con.moveTo(-10,0);
+			con.lineTo(10,0);
+			con.stroke();
+			con.beginPath();
+			con.moveTo(0,10);
+			con.lineTo(0,-10);
+			con.stroke();
+		}
+		function drawDots(){
+			r = .1;
+			con.save();
+			/*if (d>0){
+				con.transform(1,1,-1,1,0,0);
+				r *= 1/Math.SQRT2
+			}*/
+			for (var i=-10; i<=10; i++){
+				for (var j=-10; j<=10; j++){
+					con.beginPath();
+					con.arc(i+j*basisx,j*basisy,r,0,2*Math.PI);
+					con.fill();
+				}
+			}
+			con.restore();
+		}
+		function drawGrid(){
+			con.save();
+			var idealclassnorm = iba*ibd-ibb*ibc;
+			if (d>0)
+				con.transform(a+b*basisx,b*basisy,b*basisy,a+b*basisx,0,0);
+			else
+				con.transform(a+b*basisx,b*basisy,-b*basisy,a+b*basisx,0,0);
+			con.transform(1/idealclassnorm,0,0,1/idealclassnorm,0,0);
+			con.lineWidth *= 1/Math.sqrt(Math.abs(a*a-d*b*b));
+			for (var k=-10; k<=10; k++){
+				con.beginPath();
+				con.moveTo(ibc*k-10*iba,(ibd*k-10*ibb)*basisy);
+				con.lineTo(ibc*k+10*iba,(ibd*k+10*ibb)*basisy);
+				con.stroke();
+			}
+			for (var k=-10; k<=10; k++){
+				con.beginPath();
+				con.moveTo(iba*k-10*ibc-10*basisx,(ibb*k-10*ibd)*basisy);
+				con.lineTo(iba*k+10*ibc+10*basisx,(ibb*k+10*ibd)*basisy);
+				con.stroke();
+			}
+			con.restore();
+		}
+		function change(e){
+			var norm = iba*ibd-ibb*ibc;
+			if (e.code=="ArrowRight"){
+				a+=iba*1;
+				b+=-ibb*1;
+				update();
+			} else if (e.code=="ArrowLeft"){
+				a-=iba;
+				b-=-ibb;
+				update();
+			} else if (e.code=="ArrowUp"){
+				if (mod4(d)==1)
+					a+=-ibc*1-ibd*1;
+				else
+					a+=-ibc*1;
+				b+=ibd*1;
+				update();
+			} else if (e.code=="ArrowDown"){
+				if (mod4(d)==1)
+					a-=-ibc*1-ibd*1;
+				else
+					a-=-ibc*1;
+				b-=ibd;
+				update();
+			}
+		}
+		function updated(e){
+			d = parseInt(dSelect.value);
+			setUpBasis();
+			classGroupReps();
+			iba=1;
+			ibb=0;
+			ibc=0;
+			ibd=1;
+			update();
+		}
+		function setUpBasis(){
+			if (mod4(d)==1){
+				basisx = 0.5;
+				basisy = Math.sqrt(Math.abs(-d))/2;
+			} else {
+				basisx = 0;
+				basisy = Math.sqrt(Math.abs(-d));
+			}
+		}
+		function mod4(x){
+			if (x >= 0)
+				return x%4;
+			else
+				return (4+(x%4))%4;
+		}
+		/*function classGroupRepsOld(){
+			//This one doesn't work!  I found out an easier way to do it before I finished it.  Some referenced functions have been deleted.
+			var disc;
+			if (mod4(d) == 1)
+				disc = d;
+			else
+				disc = 4*d;
+			var minkConst;
+			if (d>0)
+				minkConst = 1/2;
+			else
+				minkConst = 0.63662;
+			var upperBound = minkConst*Math.sqrt(Math.abs(disc));
+			console.log(upperBound);
+			idealSelect.innerHTML = "";
+			addIdealToSelector(1,0,0,1);
+			for (var i=0; i<25; i++){
+				var p = primes[i];
+				if (p>upperBound)
+					break;
+				if (p==2) {
+					if (mod8(d)==1)
+						addIdealToSelector(2,0,0,1);
+					else if (mod4(d)==3)
+						addIdealToSelector(2,0,-1,1);
+					else if (d%2==0)
+						addIdealToSelector(2,0,0,1);
+				} else {
+					if (jacobi(d,p)!=-1)
+						addIdealToSelector(p,0,-modularSquareRoot(d,p),1);
+				}
+			}
+		}*/
+		function classGroupReps(){
+			if (d>0)
+				classGroupRepsRe();
+			else
+				classGroupRepsIm();
+		}
+		function classGroupRepsRe(){//use at your own peril!  I'm not finished.
+			idealSelect.innerHTML = "";
+			var disc;
+			if (mod4(d) == 1)
+				disc = d;
+			else
+				disc = 4*d;
+			for (var p=1; p*p<disc; p++){
+				for (var q=Math.ceil(Math.abs(Math.sqrt(disc)-2*p)); q*q<disc; q++){
+					if ((q*q-disc)%(4*p)==0){
+						if (mod4(d)==1){
+							console.log(p,q);
+							addIdealToSelector(p,0,(q-1)/2,1);
+						} else {
+							console.log(p,q);
+							addIdealToSelector(p,0,-q/2,1);
+						}
+					}
+				}
+			}
+		}
+		function classGroupRepsIm(){
+			idealSelect.innerHTML = "";
+			var disc;
+			if (mod4(d) == 1)
+				disc = d;
+			else
+				disc = 4*d;
+			for (var p=1; 3*p*p<=Math.abs(disc); p++){
+				var qStartSq = Math.min(0, 4*p*p-Math.abs(disc));
+				var qStart;
+				if (qStartSq <= 0)
+					qStart = 0;
+				else
+					qStart = Math.ceil(Math.sqrt(qStartSq));
+				for (var q=qStart; q<=p; q++){
+					if ((q*q-disc)%(4*p)==0 && 4*p*p<=(q*q-disc)){
+						if (mod4(d)==1){
+							console.log(p,q);
+							addIdealToSelector(p,0,(q-1)/2,1);
+							if (p!=q && q!=0 && (q*q-disc)!=4*p*p)
+								addIdealToSelector(p,0,(q-3)/2,1);
+						} else {
+							console.log(p,q);
+							addIdealToSelector(p,0,-q/2,1);
+							if (p!=q && q!=0 && (q*q-disc)!=4*p*p)
+								addIdealToSelector(p,0,q/2,1);
+						}
+					}
+				}
+			}
+		}
+		function addIdealToSelector(a1,b1,a2,b2){
+			idealSelect.innerHTML += "<option value="+a1+","+b1+","+""+a2+","+""+b2+">⟨"+algIntToString(a1,b1)+","+algIntToString(a2,b2)+"⟩</option>";
+		}
+		function algIntToString(x,y){
+			if (y==0)
+				return x+"";
+			var omega;
+			if (mod4(d)==1)
+				omega = "(1+√("+d+"))/2";
+			else
+				omega = "√("+d+")";
+			if (x==0)
+				return y+omega;
+			return x+"+"+y+omega;
+		}
+		function updateClass(){
+			var list = idealSelect.value.split(",");
+			var oldNorm = iba*ibd-ibb*ibc;
+			iba = list[0];
+			ibb = list[1];
+			ibc = list[2];
+			ibd = list[3];
+			var norm = iba*ibd-ibb*ibc;
+			a = a*norm;
+			b = b*norm;
+			update();
+		}
+		</script>
+	</head>
+	<body onload="init()">
+		<header>
+			<h1>Ideals</h1>
+		</header>
+		<canvas id="canvas"
+				width="640"
+				height="640">
+		</canvas>
+		<p>
+		Show me the algebraic integers in Q(√
+			<select id="dSelect">
+				<!--Need to change some stuff before I let you see the real fields!  Specifically finding class reps needs implemented.
+				<option value="10">10</option>
+				<option value="7">7</option>
+				<option value="6">6</option>
+				<option value="5">5</option>
+				<option value="3">3</option>
+				<option value="2">2</option>-->
+				<option value="-1">-1</option>
+				<option value="-2">-2</option>
+				<option value="-3">-3</option>
+				<option value="-5">-5</option>
+				<option value="-6">-6</option>
+				<option value="-7">-7</option>
+				<option value="-10">-10</option>
+				<option value="-11">-11</option>
+				<option value="-13">-13</option>
+				<option value="-14">-14</option>
+				<option value="-15">-15</option>
+				<option value="-17">-17</option>
+				<option value="-19">-19</option>
+				<option value="-21">-21</option>
+				<option value="-22">-22</option>
+				<option value="-23">-23</option>
+				<option value="-26">-26</option>
+				<option value="-29">-29</option>
+			</select>)
+		</p>
+		<p>
+		Ideal: <span id="modout"></span><select id="idealSelect"></select>, Norm = <span id="normout"></span>
+		</p>
+		<p>Use the arrow keys to change the generators of the ideal.</p>
+	</body>
+</html>
